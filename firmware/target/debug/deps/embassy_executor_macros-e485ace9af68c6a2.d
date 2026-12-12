@@ -1,0 +1,10 @@
+/Users/vins/Documents/coding/protocol_auditor_stm32/firmware/target/debug/deps/embassy_executor_macros-e485ace9af68c6a2.d: /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-executor-macros/src/lib.rs /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-executor-macros/src/macros/mod.rs /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-executor-macros/src/macros/main.rs /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-executor-macros/src/macros/task.rs /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-executor-macros/src/util.rs /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-executor-macros/src/../README.md
+
+/Users/vins/Documents/coding/protocol_auditor_stm32/firmware/target/debug/deps/libembassy_executor_macros-e485ace9af68c6a2.dylib: /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-executor-macros/src/lib.rs /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-executor-macros/src/macros/mod.rs /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-executor-macros/src/macros/main.rs /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-executor-macros/src/macros/task.rs /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-executor-macros/src/util.rs /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-executor-macros/src/../README.md
+
+/Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-executor-macros/src/lib.rs:
+/Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-executor-macros/src/macros/mod.rs:
+/Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-executor-macros/src/macros/main.rs:
+/Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-executor-macros/src/macros/task.rs:
+/Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-executor-macros/src/util.rs:
+/Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-executor-macros/src/../README.md:

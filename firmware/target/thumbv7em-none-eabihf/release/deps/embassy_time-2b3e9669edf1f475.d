@@ -1,0 +1,15 @@
+/Users/vins/Documents/coding/protocol_auditor_stm32/firmware/target/thumbv7em-none-eabihf/release/deps/embassy_time-2b3e9669edf1f475.d: /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-time/src/lib.rs /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-time/src/fmt.rs /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-time/src/delay.rs /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-time/src/duration.rs /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-time/src/instant.rs /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-time/src/timer.rs /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-time/src/../README.md
+
+/Users/vins/Documents/coding/protocol_auditor_stm32/firmware/target/thumbv7em-none-eabihf/release/deps/libembassy_time-2b3e9669edf1f475.rlib: /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-time/src/lib.rs /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-time/src/fmt.rs /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-time/src/delay.rs /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-time/src/duration.rs /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-time/src/instant.rs /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-time/src/timer.rs /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-time/src/../README.md
+
+/Users/vins/Documents/coding/protocol_auditor_stm32/firmware/target/thumbv7em-none-eabihf/release/deps/libembassy_time-2b3e9669edf1f475.rmeta: /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-time/src/lib.rs /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-time/src/fmt.rs /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-time/src/delay.rs /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-time/src/duration.rs /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-time/src/instant.rs /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-time/src/timer.rs /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-time/src/../README.md
+
+/Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-time/src/lib.rs:
+/Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-time/src/fmt.rs:
+/Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-time/src/delay.rs:
+/Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-time/src/duration.rs:
+/Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-time/src/instant.rs:
+/Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-time/src/timer.rs:
+/Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-time/src/../README.md:
+
+# env-dep:DEFMT_LOG=debug

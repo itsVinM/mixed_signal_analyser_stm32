@@ -1,94 +1,160 @@
-use defmt::info;
-use embassy_stm32::{
-    adc::{Adc, AdcChannel, AnyAdcChannel, SampleTime},
-    bind_interrupts, dma, peripherals,
-    Peri,
-};
+//! v1 data path: one-shot, two-channel ADC capture and UART dump.
+//!
+//! The host sends `S`. The firmware captures [`PAIRS`] sample pairs
+//! (PA0/PA1) at [`RATE_HZ`] into a static 32 KiB buffer, then writes one
+//! fixed-length framed block over USART2 (PA2/PA3, 921600 8N1).
+//!
+//! There is no trigger and no streaming. `P` replies with `PONG`.
+//!
+//! Sampling is paced by TIM3 update events (TRGO -> ADC1 regular trigger).
+//! TIM2 is reserved by the `time-driver-tim2` feature, so TIM3 is free here.
+
+use defmt::{info, warn};
+use embassy_stm32::adc::vals::Exten;
+use embassy_stm32::adc::{Adc, AdcChannel, AnyAdcChannel, RegularAdcTrigger, SampleTime};
+use embassy_stm32::mode::Blocking;
+use embassy_stm32::timer::low_level::{MasterMode, RoundTo, Timer as LowLevelTimer};
+use embassy_stm32::triggers::TIM3_TRGO;
+use embassy_stm32::usart::Uart;
+use embassy_stm32::{bind_interrupts, dma, peripherals, Peri};
+use shared::frame::{self, Header};
 
 bind_interrupts!(struct Irqs {
     DMA2_STREAM0 => dma::InterruptHandler<peripherals::DMA2_CH0>;
 });
 
-static mut ADC_BUF: [u16; 4096] = [0u16; 4096];
+pub const BAUD: u32 = 921_600;
+pub const RATE_HZ: u32 = 10_000;
 
+/// Sample pairs sent in one frame. 8192 pairs * 4 bytes = 32 KiB payload.
+const PAIRS: usize = 8_192;
 
-pub struct AnalogSampler {
-    pa0_mv: u32,
-    pa1_mv: u32,
-    sample_count: u32,
-}
+/// DMA ring, in `u16` elements. Holds 4096 pairs.
+const RING_LEN: usize = 8_192;
 
-impl AnalogSampler {
-    fn new() -> Self {
-        Self { 
-            pa0_mv : 0,
-            pa1_mv : 0,
-            sample_count : 0,
-        }
-    }
-    fn counts_to_mv(counts : u32) -> u32 {
-        (counts * 3300) / 4095
-    }
+/// `RingBufferedAdc::read` requires exactly half the ring capacity.
+const CHUNK_LEN: usize = RING_LEN / 2;
 
-    fn update_analog(&mut self, measurements: &[u16], count: usize) {
-        if count < 2 { return; }  
-        
-        self.pa0_mv = Self::counts_to_mv(
-            measurements[..count].iter().step_by(2)
-                .map(|&x| x as u32).sum::<u32>() / (count / 2) as u32
-        );
-        self.pa1_mv = Self::counts_to_mv(
-            measurements[..count].iter().skip(1).step_by(2)
-                .map(|&x| x as u32).sum::<u32>() / (count / 2) as u32
-        );
-        self.sample_count += count as u32;
-    }
+/// Number of half-ring reads needed to fill the payload.
+const CHUNKS: usize = PAIRS * 2 / CHUNK_LEN;
 
-    fn log(&self){
-        info!("PA0={} mV PA1={} mV n={}", 
-            self.pa0_mv, 
-            self.pa1_mv, 
-            self.sample_count);
-    }
-}
+static mut ADC_RING: [u16; RING_LEN] = [0; RING_LEN];
+static mut ADC_DUMP: [u16; PAIRS * 2] = [0; PAIRS * 2];
 
-#[embassy_executor::task]
-pub async fn adc_task(
+pub async fn run<'d>(
     adc: Peri<'static, peripherals::ADC1>,
     dma: Peri<'static, peripherals::DMA2_CH0>,
     mut pin0: Peri<'static, peripherals::PA0>,
     mut pin1: Peri<'static, peripherals::PA1>,
-) {
-    let mut adc_driver = Adc::new(adc);
+    tim3: Peri<'static, peripherals::TIM3>,
+    uart: &mut Uart<'d, Blocking>,
+) -> ! {
     let channel0: AnyAdcChannel<peripherals::ADC1> = pin0.degrade_adc();
     let channel1: AnyAdcChannel<peripherals::ADC1> = pin1.degrade_adc();
-    
-    let buf = unsafe { & mut ADC_BUF };
 
-    let mut ring = adc_driver.into_ring_buffered(
+    let ring_buf = unsafe {
+        core::slice::from_raw_parts_mut(
+            core::ptr::addr_of_mut!(ADC_RING) as *mut u16,
+            RING_LEN,
+        )
+    };
+
+    let mut ring = Adc::new(adc).into_ring_buffered(
         dma,
-        buf,
+        ring_buf,
         Irqs,
         [
             (channel0, SampleTime::Cycles15),
             (channel1, SampleTime::Cycles15),
-        ].into_iter(),
-        None,
+        ]
+        .into_iter(),
+        RegularAdcTrigger::from(TIM3_TRGO, Exten::RisingEdge),
     );
 
-    let mut adc_sampler = AnalogSampler::new();
-    let mut measurements = [0u16; 2048];
-    
+    // 100 us update period -> 10 kHz sample pairs. Keep the timer alive for as
+    // long as the capture loop runs: dropping it would disable the clock.
+    let _timer = LowLevelTimer::new(tim3);
+    _timer.set_master_mode(MasterMode::Update);
+    _timer.set_period_us(1_000_000 / RATE_HZ, RoundTo::Faster);
+    _timer.start();
+
+    uart.blocking_write(b"READY\n").ok();
+    info!("capture ready: {} pairs @ {} Hz", PAIRS, RATE_HZ);
+
+    let mut chunk = [0u16; CHUNK_LEN];
+
     loop {
-        let Ok(n) = ring.read(&mut measurements).await else { 
-            continue 
-        };
-        let count = n.min(measurements.len());
-        if count == 0 { continue; }
-        
-        adc_sampler.update_analog(&measurements, count);
-        adc_sampler.log();
-        
+        let mut cmd = [0u8; 1];
+        if uart.blocking_read(&mut cmd).is_err() {
+            continue;
+        }
+
+        match cmd[0] {
+            b'S' => {
+                if !capture(&mut ring, &mut chunk).await {
+                    warn!("capture failed");
+                    continue;
+                }
+
+                let payload = unsafe {
+                    core::slice::from_raw_parts(
+                        core::ptr::addr_of!(ADC_DUMP) as *const u8,
+                        PAIRS * 2 * core::mem::size_of::<u16>(),
+                    )
+                };
+
+                let header = Header {
+                    flags: 0,
+                    n_pairs: PAIRS as u16,
+                    rate_hz: RATE_HZ,
+                };
+                let crc = frame::expected_crc(&header, payload);
+                let raw = header.encode(crc);
+
+                if uart.blocking_write(&raw).is_err() {
+                    continue;
+                }
+                for part in payload.chunks(1024) {
+                    if uart.blocking_write(part).is_err() {
+                        break;
+                    }
+                }
+                uart.blocking_flush().ok();
+                info!("sent {} pairs", PAIRS);
+            }
+            b'P' => {
+                uart.blocking_write(b"PONG\n").ok();
+            }
+            other => warn!("unknown command {=u8}", other),
+        }
     }
 }
 
+async fn capture(
+    ring: &mut embassy_stm32::adc::RingBufferedAdc<
+        '_,
+        <peripherals::ADC1 as embassy_stm32::adc::Instance>::Regs,
+    >,
+    chunk: &mut [u16; CHUNK_LEN],
+) -> bool {
+    ring.stop();
+    ring.clear();
+    ring.start();
+
+    for i in 0..CHUNKS {
+        match ring.read(chunk).await {
+            Ok(n) if n == CHUNK_LEN => unsafe {
+                let dst =
+                    (core::ptr::addr_of_mut!(ADC_DUMP) as *mut u16).add(i * CHUNK_LEN);
+                core::ptr::copy_nonoverlapping(chunk.as_ptr(), dst, n);
+            },
+            _ => {
+                ring.stop();
+                return false;
+            }
+        }
+    }
+
+    ring.stop();
+    true
+}

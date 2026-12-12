@@ -1,0 +1,2 @@
+cargo:rerun-if-changed=build.rs
+cargo:rerun-if-env-changed=XARXA_PACKET_BUF_COUNT

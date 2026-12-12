@@ -7,104 +7,65 @@ use embassy_executor::Spawner;
 use embassy_stm32::rcc::{
     APBPrescaler, Pll, PllMul, PllPDiv, PllPreDiv, PllSource, Sysclk,
 };
-use embassy_stm32::Peri;
-use embassy_stm32::peripherals::RCC;
 use embassy_stm32::Config;
 use panic_probe as _;
-use shared::HealthStatus;
 
-mod health;
-mod mpu;
+#[cfg(feature = "analog")]
+use embassy_stm32::usart::{Config as UartConfig, Uart};
+
+#[cfg(feature = "analog")]
 mod analog;
+
+#[cfg(feature = "digital")]
 mod digital;
 
+#[cfg(all(feature = "analog", feature = "digital"))]
+compile_error!("analog and digital both need TIM3/PA6; enable only one");
+
 #[embassy_executor::main]
-async fn main(spawner: Spawner) {
-
-    // MPU must be configured before any peripheral or memory access.
-    // Regions: flash RO, SRAM RW+XN, peripherals device, stack guard no-access.
-    mpu::init();
-    info!("mpu configured");
-
-    // ==== CLOCK TREE CONFIG ======
+async fn main(_spawner: Spawner) {
     let mut config = Config::default();
     config.rcc.pll = Some(Pll {
         prediv: PllPreDiv::Div8,   // M=8
         mul: PllMul::Mul168,       // N=168
-        divp: Some(PllPDiv::Div4), // P=4 → 84 MHz
+        divp: Some(PllPDiv::Div4), // P=4 -> 84 MHz
         divq: None,
         divr: None,
     });
     config.rcc.pll_src = PllSource::Hsi;
     config.rcc.sys = Sysclk::Pll1P;
-    config.rcc.apb1_pre = APBPrescaler::Div2;  // 84/2 = 42 MHz — within limit
-    config.rcc.apb2_pre = APBPrescaler::Div1;  // 84/1 = 84 MHz 
+    config.rcc.apb1_pre = APBPrescaler::Div2; // 84/2 = 42 MHz, timer clock 84 MHz
+    config.rcc.apb2_pre = APBPrescaler::Div1; // 84/1 = 84 MHz
 
-    let peripherals = embassy_stm32::init(config);
+    let p = embassy_stm32::init(config);
     info!("booting...");
-    health_check(peripherals.RCC).await;
 
     #[cfg(feature = "analog")]
     {
-        info!("=== ANALOG MODE ===");
-        spawner.spawn(analog::adc_task(
-            peripherals.ADC1,
-            peripherals.DMA2_CH0,
-            peripherals.PA0,
-            peripherals.PA1,
-        ).unwrap())
+        let mut uart_cfg = UartConfig::default();
+        uart_cfg.baudrate = analog::BAUD;
+
+        let mut uart = Uart::new_blocking(p.USART2, p.PA3, p.PA2, uart_cfg).unwrap();
+        info!("analog capture mode: USART2 921600 8N1");
+        analog::run(p.ADC1, p.DMA2_CH0, p.PA0, p.PA1, p.TIM3, &mut uart).await;
     }
 
     #[cfg(feature = "digital")]
     {
-        // PWM OUTPUT: PA8, PA9, PA10, PA11 (TIM1 Ch1-4)
-        spawner.spawn(digital::pwm_task(
-            peripherals.TIM1,
-            peripherals.PA8,   // Ch1 - 25% duty
-            peripherals.PA9,   // Ch2 - 50% duty
-            peripherals.PA10,  // Ch3 - 75% duty
-            peripherals.PA11,  // Ch4 - 10% duty
-        ).unwrap());
- 
-        // INPUT CAPTURE: PA6 (TIM3 Ch1)
-        spawner.spawn(digital::capture_task(
-            peripherals.TIM3,
-            peripherals.PA6,
-        ).unwrap());
+        _spawner
+            .spawn(digital::pwm_task(
+                p.TIM1, p.PA8, p.PA9, p.PA10, p.PA11,
+            ))
+            .unwrap();
+
+        _spawner
+            .spawn(digital::capture_task(p.TIM3, p.PA6))
+            .unwrap();
     }
 
-    #[cfg(all(feature = "analog", feature = "digital"))]
-    {
-        info!("!!! Both analog and digital enabled - running BOTH !!!");
-    }
- 
     #[cfg(not(any(feature = "analog", feature = "digital")))]
     {
-        info!("WARNING: No features enabled. Enable 'analog' or 'digital' in Cargo.toml");
-        loop {}
-    }
-}
-
-
-async fn health_check(rcc: Peri<'_, RCC>){
-    // Peripherals will be checked when initialized 
-    // due to Rust ownership rules.
-    //
-    let clock_status = health::check_clock(rcc);
-    if clock_status != HealthStatus::Ready {
-        info!("clock FAILED: {}", clock_status.as_str());
-        loop {}
-    }
-
-    let canary_status = health::check_stack_canary();
-    if canary_status != HealthStatus::Ready {
-        info!("adc FAILED: {}", canary_status.as_str());
-        loop {}
-    }
-
-    let ram_status = health::check_ram();
-    if ram_status != HealthStatus::Ready {
-        info!("adc FAILED: {}", ram_status.as_str());
+        info!("WARNING: no features enabled");
         loop {}
     }
 }

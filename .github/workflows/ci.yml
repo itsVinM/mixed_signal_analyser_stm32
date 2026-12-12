@@ -1,0 +1,60 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - name: Install serialport build deps
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libudev-dev
+      - name: Host tests (protocol, bus mapping, scenarios, simulated UART)
+        run: cargo test --locked
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Replay all checked-in scenarios
+        run: |
+          set -euo pipefail
+          for scenario in scenarios/*.yaml; do
+            echo "--- $scenario"
+            cargo run --locked --quiet -- --scenario "$scenario"
+          done
+
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: thumbv7em-none-eabihf
+      - name: Protocol unit + property tests on the host target
+        working-directory: firmware
+        run: |
+          HOST=$(rustc -vV | sed -n 's/^host: //p')
+          cargo test --locked --lib --target "$HOST"
+      - name: Cross-compile Embassy firmware
+        working-directory: firmware
+        run: cargo build --release --locked
+
+  fuzz-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@nightly
+        with:
+          profile: minimal
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install cargo-fuzz
+        run: cargo install cargo-fuzz --locked
+      - name: Smoke-run both fuzz targets
+        working-directory: fuzz
+        run: |
+          set -euo pipefail
+          cargo +nightly fuzz run fuzz_parser -- -runs=5000
+          cargo +nightly fuzz run fuzz_crc -- -runs=5000

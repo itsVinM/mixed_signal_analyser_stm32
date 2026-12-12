@@ -1,0 +1,14 @@
+/Users/vins/Documents/coding/protocol_auditor_stm32/firmware/target/debug/deps/thiserror-94530dcc6a19baa0.d: /Users/vins/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.20/src/lib.rs /Users/vins/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.20/src/aserror.rs /Users/vins/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.20/src/display.rs /Users/vins/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.20/src/var.rs /Users/vins/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.20/src/private.rs /Users/vins/Documents/coding/protocol_auditor_stm32/firmware/target/debug/build/thiserror-9714879f916a160a/out/private.rs
+
+/Users/vins/Documents/coding/protocol_auditor_stm32/firmware/target/debug/deps/libthiserror-94530dcc6a19baa0.rlib: /Users/vins/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.20/src/lib.rs /Users/vins/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.20/src/aserror.rs /Users/vins/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.20/src/display.rs /Users/vins/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.20/src/var.rs /Users/vins/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.20/src/private.rs /Users/vins/Documents/coding/protocol_auditor_stm32/firmware/target/debug/build/thiserror-9714879f916a160a/out/private.rs
+
+/Users/vins/Documents/coding/protocol_auditor_stm32/firmware/target/debug/deps/libthiserror-94530dcc6a19baa0.rmeta: /Users/vins/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.20/src/lib.rs /Users/vins/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.20/src/aserror.rs /Users/vins/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.20/src/display.rs /Users/vins/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.20/src/var.rs /Users/vins/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.20/src/private.rs /Users/vins/Documents/coding/protocol_auditor_stm32/firmware/target/debug/build/thiserror-9714879f916a160a/out/private.rs
+
+/Users/vins/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.20/src/lib.rs:
+/Users/vins/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.20/src/aserror.rs:
+/Users/vins/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.20/src/display.rs:
+/Users/vins/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.20/src/var.rs:
+/Users/vins/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.20/src/private.rs:
+/Users/vins/Documents/coding/protocol_auditor_stm32/firmware/target/debug/build/thiserror-9714879f916a160a/out/private.rs:
+
+# env-dep:OUT_DIR=/Users/vins/Documents/coding/protocol_auditor_stm32/firmware/target/debug/build/thiserror-9714879f916a160a/out

@@ -1,0 +1,12 @@
+[package]
+name = "capture"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+shared = { path = "../shared" }
+serialport = { version = "4.7", default-features = false }
+
+[[bin]]
+name = "capture"
+path = "src/main.rs"

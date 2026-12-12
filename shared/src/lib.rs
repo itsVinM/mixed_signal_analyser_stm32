@@ -1,5 +1,7 @@
 #![cfg_attr(not(test), no_std)]
 
+pub mod frame;
+
 #[derive(Debug, PartialEq)]
 pub enum HealthStatus {
     Ready,

@@ -1,0 +1,11 @@
+/Users/vins/Documents/coding/stm32_hil_faultforge/firmware/target/thumbv7em-none-eabihf/release/deps/embassy_futures-62f740be85f596cc.d: /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-futures/src/lib.rs /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-futures/src/fmt.rs /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-futures/src/block_on.rs /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-futures/src/yield_now.rs /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-futures/src/join.rs /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-futures/src/select.rs /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-futures/src/../README.md
+
+/Users/vins/Documents/coding/stm32_hil_faultforge/firmware/target/thumbv7em-none-eabihf/release/deps/libembassy_futures-62f740be85f596cc.rmeta: /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-futures/src/lib.rs /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-futures/src/fmt.rs /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-futures/src/block_on.rs /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-futures/src/yield_now.rs /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-futures/src/join.rs /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-futures/src/select.rs /Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-futures/src/../README.md
+
+/Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-futures/src/lib.rs:
+/Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-futures/src/fmt.rs:
+/Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-futures/src/block_on.rs:
+/Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-futures/src/yield_now.rs:
+/Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-futures/src/join.rs:
+/Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-futures/src/select.rs:
+/Users/vins/.cargo/git/checkouts/embassy-c08a80187403f815/508d54e/embassy-futures/src/../README.md:

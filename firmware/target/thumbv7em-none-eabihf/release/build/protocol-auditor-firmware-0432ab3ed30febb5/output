@@ -1,0 +1,2 @@
+cargo:rerun-if-changed=memory.x
+cargo:rustc-link-search=/Users/vins/Documents/coding/protocol_auditor_stm32/firmware/target/thumbv7em-none-eabihf/release/build/protocol-auditor-firmware-0432ab3ed30febb5/out

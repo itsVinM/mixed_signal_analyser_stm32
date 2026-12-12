@@ -1,0 +1,13 @@
+:name: STM32F401RE SIL
+:description: Boot the protocol auditor firmware and expose USART2 on a PTY.
+
+using sysbus
+
+mach create "f401"
+machine LoadPlatformDescription @/Users/vins/Documents/coding/protocol_auditor_stm32/renode/generated/stm32f401re.repl
+sysbus LoadELF @/Users/vins/Documents/coding/protocol_auditor_stm32/firmware/target/thumbv7em-none-eabihf/release/protocol-auditor-firmware
+
+emulation CreateUartPtyTerminal "uart" "/tmp/f401-uart"
+connector Connect sysbus.usart2 uart
+
+start

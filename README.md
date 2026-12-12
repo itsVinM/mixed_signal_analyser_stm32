@@ -82,8 +82,3 @@ PA11 — TIM1 CH4  (PWM out 10%)
 
 ---
 
-## Roadmap
-
-- [ ] Bootloader: CRC-32 verification of firmware image before jump (currently validates SP + reset vector only)
-- [ ] MPU: MemFault handler with defmt stack dump — catch overflows with context, not just a hang
-- [ ] MPU: per-task stack regions — enforce isolation between Embassy async tasks
