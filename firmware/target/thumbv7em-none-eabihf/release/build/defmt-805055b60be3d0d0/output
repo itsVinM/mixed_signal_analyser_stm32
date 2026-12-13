@@ -1,3 +1,0 @@
-cargo:rustc-link-search=/Users/vins/Documents/coding/stm32_hil_faultforge/firmware/target/thumbv7em-none-eabihf/release/build/defmt-805055b60be3d0d0/out
-cargo:rustc-check-cfg=cfg(c_variadic)
-cargo:rustc-check-cfg=cfg(no_cas)

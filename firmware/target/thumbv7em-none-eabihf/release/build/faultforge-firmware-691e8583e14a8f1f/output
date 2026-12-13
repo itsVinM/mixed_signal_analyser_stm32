@@ -1,2 +1,0 @@
-cargo:rerun-if-changed=memory.x
-cargo:rustc-link-search=/Users/vins/Documents/coding/stm32_hil_faultforge/firmware/target/thumbv7em-none-eabihf/release/build/faultforge-firmware-691e8583e14a8f1f/out

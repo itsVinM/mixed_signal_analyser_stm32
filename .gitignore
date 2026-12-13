@@ -1,1 +1,11 @@
+# Cargo build output (root and per-crate nested targets)
 /target
+firmware/target/
+host/target/
+src/target/
+
+# Renode generated simulation artifacts
+renode/generated/
+
+# OS
+.DS_Store

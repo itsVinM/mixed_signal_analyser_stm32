@@ -1,3 +1,0 @@
-cargo:rustc-link-search=/Users/vins/Documents/coding/protocol_auditor_stm32/firmware/target/release/build/defmt-c0fde5adce13fee4/out
-cargo:rustc-check-cfg=cfg(c_variadic)
-cargo:rustc-check-cfg=cfg(no_cas)
