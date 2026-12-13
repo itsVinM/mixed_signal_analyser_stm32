@@ -40,15 +40,19 @@ Analogue and digital modes are selected at compile time via feature flags — no
 0x2001_8000    └── stack top
 ```
 
+---
+
 ## Build & flash
 
+Each crate declares its own target/linker in its `.cargo/config.toml`, so build from inside the crate directory:
+
 ```bash
-# 1. Flash bootloader
+# 1. Bootloader
 cd bootloader && cargo build --release
 probe-rs download --chip STM32F401RETx \
     ../target/thumbv7em-none-eabihf/release/bootloader
 
-# 2. Flash firmware (analogue mode)
+# 2. Firmware (analogue mode, default feature)
 cd ../firmware && cargo build --release
 probe-rs download --chip STM32F401RETx \
     ../target/thumbv7em-none-eabihf/release/firmware
@@ -57,11 +61,79 @@ probe-rs download --chip STM32F401RETx \
 probe-rs run --chip STM32F401RETx \
     ../target/thumbv7em-none-eabihf/release/firmware
 
-# Digital mode
+# Digital mode (from the firmware directory)
 cargo build --release --no-default-features --features digital
+
+# Host capture tool (native macOS/Linux target)
+cargo build --release -p capture
 ```
 
 Requires [probe-rs](https://probe.rs) and an ST-Link on the Nucleo board.
+
+---
+
+## Single entry point (`run.sh`)
+
+`run.sh` drives the whole pipeline:
+
+```bash
+./run.sh            # docker → build → renode SIL → run tests
+./run.sh docker     # only ensure docker is up (macOS → OrbStack, linux → direct)
+./run.sh build      # only build all crates
+./run.sh sim        # docker + build + launch renode simulation
+./run.sh test       # build + run host unit / property tests
+./run.sh tests      # inventory of all available tests
+./run.sh no-renode  # docker + build + test (skip renode)
+```
+
+On macOS it launches OrbStack to reach the docker daemon; on linux it uses docker directly.
+
+---
+
+## Renode simulation (SIL)
+
+The `renode/` directory boots the firmware under Renode and exposes USART2 on a PTY:
+
+```bash
+bash renode/run-f401.sh
+```
+
+This requires:
+- `renode` on PATH (installed via Homebrew: `brew install renode`)
+- The firmware built first (`cargo build --release -p firmware` from `firmware/`)
+
+The script loads `target/thumbv7em-none-eabihf/release/firmware`, starts the machine, and runs the host `capture` tool against the PTY.
+
+---
+
+## Docker (via OrbStack on macOS)
+
+See `container/` for the faultforge sandbox:
+
+```bash
+docker compose -f container/compose.yaml config
+docker compose -f container/compose.yaml build
+```
+
+On macOS, OrbStack must be running for the docker daemon socket (`/Users/vins/.orbstack/run/docker.sock`) — `run.sh docker` handles this automatically.
+
+---
+
+## Tests
+
+```bash
+# Host unit / property tests
+cargo test --release -p capture
+cargo test --release -p shared
+
+# All tests via the entry point
+./run.sh test
+
+# List every available test
+./run.sh tests
+```
+
+Firmware property tests (`firmware/src/prop_tests.rs`) are host-only but not yet wired into `firmware/src/main.rs` — add `mod prop_tests;` to include them.
 
 ---
 
@@ -81,4 +153,3 @@ PA11 — TIM1 CH4  (PWM out 10%)
 ```
 
 ---
-
