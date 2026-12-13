@@ -133,7 +133,7 @@ pub async fn run<'d>(
 async fn capture(
     ring: &mut embassy_stm32::adc::RingBufferedAdc<
         '_,
-        <peripherals::ADC1 as embassy_stm32::adc::Instance>::Regs,
+        <peripherals::ADC1 as embassy_stm32::adc::BasicInstance>::Regs,
     >,
     chunk: &mut [u16; CHUNK_LEN],
 ) -> bool {

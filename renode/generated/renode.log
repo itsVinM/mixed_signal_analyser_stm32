@@ -1,20 +1,46 @@
-00:10:22.9281 [INFO] Loaded monitor commands from: /opt/homebrew/Cellar/renode/1.16.1/libexec/scripts/monitor.py
-00:10:22.9423 [INFO] Monitor available in telnet mode on port 12345
-00:10:23.0309 [INFO] Including script(s): /Users/vins/Documents/coding/protocol_auditor_stm32/renode/generated/f401-sil.resc
-00:10:23.0459 [INFO] System bus created.
-00:10:23.9240 [WARNING] Translation cache size 536870912 is larger than maximum allowed 134217728. It will be clamped to maximum
-00:10:24.2874 [INFO] sysbus: Loaded SVD: /var/folders/yr/v70hlkm92mbbkg3j8kcsnj6m0000gn/T/renode-12131/19db0cc3-e544-496c-b059-9cf74e82bcaf.tmp. Name: STM32F40x. Description: STM32F40x.
-00:10:24.3160 [INFO] sysbus: Loading block of 404 bytes length at 0x8000000.
-00:10:24.3263 [INFO] sysbus: Loading block of 21816 bytes length at 0x8000194.
-00:10:24.3264 [INFO] sysbus: Loading block of 2484 bytes length at 0x80056CC.
-00:10:24.3264 [INFO] sysbus: Loading block of 80 bytes length at 0x8006080.
-00:10:24.3264 [INFO] sysbus: Loading block of 2616 bytes length at 0x200175C8.
-00:10:24.4376 [INFO] cpu: Guessing VectorTableOffset value to be 0x8000000.
-00:10:24.4466 [INFO] cpu: Setting initial values: PC = 0x8000195, SP = 0x20017578.
-00:10:24.4481 [INFO] f401: Machine started.
-00:10:24.4769 [WARNING] sysbus: [cpu: 0x800029A] ReadDoubleWord from an unimplemented register DBG:DBGMCU_CR (0xE0042004), returning a value from SVD: 0x0
-00:10:24.4774 [WARNING] sysbus: [cpu: 0x80002A2] WriteDoubleWord of value 0x7 to an unimplemented register DBG:DBGMCU_CR (0xE0042004) generated from SVD
-00:10:24.4872 [WARNING] rcc: Unhandled write to offset 0x4. Unhandled bits: [29] when writing value 0x12A08. Tags: RESERVED (0x0).
-00:10:24.4985 [WARNING] dma1: Unhandled write to offset 0xC. Unhandled bits: [9-10] when writing value 0xE00. Tags: CTEIF5 (0x1), CHTIF5 (0x1).
-00:10:24.4988 [WARNING] dma1: Unhandled write to offset 0x88. Unhandled bits: [2, 16-17, 27] when writing value 0x8030414. Tags: TEIE (0x1), PL (0x3), RESERVED (0x4).
-00:10:24.5004 [WARNING] usart2: Unhandled write to offset 0x14. Unhandled bits: [0] when writing value 0x41. Tags: EIE (0x1).
+08:54:11.3145 [INFO] Loaded monitor commands from: /opt/homebrew/Cellar/renode/1.16.1/libexec/scripts/monitor.py
+08:54:11.3285 [INFO] Monitor available in telnet mode on port 12345
+08:54:11.4151 [INFO] Including script(s): /Users/vins/Documents/coding/mixed_signal_analyzer_stm32/renode/generated/f401-sil.resc
+08:54:11.4304 [INFO] System bus created.
+08:54:12.1488 [WARNING] Translation cache size 536870912 is larger than maximum allowed 134217728. It will be clamped to maximum
+08:54:12.4899 [INFO] sysbus: Loaded SVD: /var/folders/yr/v70hlkm92mbbkg3j8kcsnj6m0000gn/T/renode-2226/4d27796b-8b5c-46ac-9a95-b207e1a63047.tmp. Name: STM32F40x. Description: STM32F40x.
+08:54:12.5173 [INFO] sysbus: Loading block of 340 bytes length at 0x8000000.
+08:54:12.5256 [INFO] sysbus: Loading block of 404 bytes length at 0x8008000.
+08:54:12.5256 [INFO] sysbus: Loading block of 22328 bytes length at 0x8008194.
+08:54:12.5256 [INFO] sysbus: Loading block of 4636 bytes length at 0x800D8D0.
+08:54:12.5256 [INFO] sysbus: Loading block of 80 bytes length at 0x800EAF0.
+08:54:12.5256 [INFO] sysbus: Loading block of 58928 bytes length at 0x200099D0.
+08:54:12.6338 [INFO] cpu: Guessing VectorTableOffset value to be 0x8008000.
+08:54:12.6425 [INFO] cpu: Setting initial values: PC = 0x8008195, SP = 0x20009980.
+08:54:12.6441 [INFO] f401: Machine started.
+08:54:12.6717 [WARNING] sysbus: [cpu: 0x800AAC0] ReadDoubleWord from an unimplemented register DBG:DBGMCU_CR (0xE0042004), returning a value from SVD: 0x0
+08:54:12.6722 [WARNING] sysbus: [cpu: 0x800AAD4] WriteDoubleWord of value 0x7 to an unimplemented register DBG:DBGMCU_CR (0xE0042004) generated from SVD
+08:54:12.6835 [WARNING] rcc: Unhandled write to offset 0x4. Unhandled bits: [29] when writing value 0x12A08. Tags: RESERVED (0x0).
+08:54:12.6963 [WARNING] sysbus: [cpu: 0x8008BEA] ReadDoubleWord from an unimplemented register C_ADC:CCR (0x40012304), returning a value from SVD: 0x0
+08:54:12.6965 [WARNING] sysbus: [cpu: 0x8008BF8] WriteDoubleWord of value 0x10000 to an unimplemented register C_ADC:CCR (0x40012304) generated from SVD
+08:54:12.6965 [WARNING] sysbus: [cpu: 0x800A8C6] ReadDoubleWord from an unimplemented register ADC1:CR2 (0x40012008), returning a value from SVD: 0x0
+08:54:12.6965 [WARNING] sysbus: [cpu: 0x800A8CC] WriteDoubleWord of value 0x1 to an unimplemented register ADC1:CR2 (0x40012008) generated from SVD
+08:54:12.6966 [WARNING] sysbus: [cpu: 0x800A8A2] ReadDoubleWord from an unimplemented register ADC1:CR2 (0x40012008), returning a value from SVD: 0x0
+08:54:12.6966 [WARNING] sysbus: [cpu: 0x800A8A6] WriteDoubleWord of value 0x0 to an unimplemented register ADC1:CR2 (0x40012008) generated from SVD
+08:54:12.6966 [WARNING] sysbus: [cpu: 0x800A8A8] ReadDoubleWord from an unimplemented register ADC1:CR1 (0x40012004), returning a value from SVD: 0x0
+08:54:12.6966 [WARNING] sysbus: [cpu: 0x800A8B4] WriteDoubleWord of value 0x0 to an unimplemented register ADC1:CR1 (0x40012004) generated from SVD
+08:54:12.6966 [WARNING] sysbus: [cpu: 0x800A8B6] ReadDoubleWord from an unimplemented register ADC1:SR (0x40012000), returning a value from SVD: 0x0
+08:54:12.6966 [WARNING] sysbus: [cpu: 0x800A8BC] WriteDoubleWord of value 0x0 to an unimplemented register ADC1:SR (0x40012000) generated from SVD
+08:54:12.6966 [WARNING] sysbus: [cpu: 0x8008264] ReadDoubleWord from an unimplemented register ADC1:SMPR1 (0x4001200C), returning a value from SVD: 0x0
+08:54:12.6966 [WARNING] sysbus: [cpu: 0x8008266] ReadDoubleWord from an unimplemented register ADC1:SMPR2 (0x40012010), returning a value from SVD: 0x0
+08:54:12.6967 [WARNING] sysbus: [cpu: 0x8008292] WriteDoubleWord of value 0x100000 to an unimplemented register ADC1:SQR1 (0x4001202C) generated from SVD
+08:54:12.6967 [WARNING] sysbus: [cpu: 0x8008294] WriteDoubleWord of value 0x0 to an unimplemented register ADC1:SQR2 (0x40012030) generated from SVD
+08:54:12.6967 [WARNING] sysbus: [cpu: 0x8008296] WriteDoubleWord of value 0x20 to an unimplemented register ADC1:SQR3 (0x40012034) generated from SVD
+08:54:12.6967 [WARNING] sysbus: [cpu: 0x8008298] WriteDoubleWord of value 0x0 to an unimplemented register ADC1:SMPR1 (0x4001200C) generated from SVD
+08:54:12.6968 [WARNING] sysbus: [cpu: 0x800829C] WriteDoubleWord of value 0x9 to an unimplemented register ADC1:SMPR2 (0x40012010) generated from SVD
+08:54:12.6968 [WARNING] sysbus: [cpu: 0x800A8C6] ReadDoubleWord from an unimplemented register ADC1:CR2 (0x40012008), returning a value from SVD: 0x0
+08:54:12.6968 [WARNING] sysbus: [cpu: 0x800A8CC] WriteDoubleWord of value 0x1 to an unimplemented register ADC1:CR2 (0x40012008) generated from SVD
+08:54:12.6968 [WARNING] sysbus: [cpu: 0x800A828] ReadDoubleWord from an unimplemented register ADC1:SR (0x40012000), returning a value from SVD: 0x0
+08:54:12.6968 [WARNING] sysbus: [cpu: 0x800A82E] WriteDoubleWord of value 0x0 to an unimplemented register ADC1:SR (0x40012000) generated from SVD
+08:54:12.6968 [WARNING] sysbus: [cpu: 0x800A830] ReadDoubleWord from an unimplemented register ADC1:CR1 (0x40012004), returning a value from SVD: 0x0
+08:54:12.6968 [WARNING] sysbus: [cpu: 0x800A84C] WriteDoubleWord of value 0x4000120 to an unimplemented register ADC1:CR1 (0x40012004) generated from SVD
+08:54:12.6968 [WARNING] sysbus: [cpu: 0x800A856] ReadDoubleWord from an unimplemented register ADC1:CR2 (0x40012008), returning a value from SVD: 0x0
+08:54:12.6968 [WARNING] sysbus: [cpu: 0x800A890] WriteDoubleWord of value 0x18000700 to an unimplemented register ADC1:CR2 (0x40012008) generated from SVD
+08:54:12.6974 [WARNING] dma2: Unhandled write to offset 0x8. Unhandled bits: [3-4] when writing value 0x38. Tags: CTEIF0 (0x1), CHTIF0 (0x1).
+08:54:12.6978 [WARNING] dma2: Unhandled write to offset 0x10. Unhandled bits: [2-3, 8, 16-17] when writing value 0x32D1C. Tags: TEIE (0x1), HTIE (0x1), CIRC (0x1), PL (0x3).
+08:54:12.6979 [WARNING] timer3: Unhandled write to offset 0x4. Unhandled bits: [5] when writing value 0x20. Tags: MMS (0x2).

@@ -7,7 +7,7 @@ cd "$ROOT"
 RENODE_BIN="${RENODE_BIN:-renode}"
 RENODE_PREFIX="${RENODE_PREFIX:-$(brew --prefix renode 2>/dev/null || true)}"
 STOCK_REPL="${STOCK_REPL:-$RENODE_PREFIX/libexec/platforms/cpus/stm32f4.repl}"
-ELF="${ELF:-$ROOT/firmware/target/thumbv7em-none-eabihf/release/protocol-auditor-firmware}"
+ELF="${ELF:-$ROOT/target/thumbv7em-none-eabihf/release/firmware}"
 PTY="${PTY:-/tmp/f401-uart}"
 MONITOR_PORT="${MONITOR_PORT:-12345}"
 
@@ -114,4 +114,4 @@ echo "Monitor:    localhost:$MONITOR_PORT"
 echo "PTY:        $PTY"
 echo "Log:        $LOG"
 
-cargo run -- --port "$PTY" --test valid
+cargo run -p capture --release -- --port "$PTY" --out /tmp/f401-capture.csv --baud 921600

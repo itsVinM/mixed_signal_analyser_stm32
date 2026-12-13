@@ -1,13 +1,5 @@
-[build]
-target = "thumbv7em-none-eabihf"
-
-[target.thumbv7em-none-eabihf]
-runner   = "probe-rs run --chip STM32F401RETx"
-linker   = "flip-link"
-rustflags = [
-  "-C", "link-arg=-Tlink.x",
-  "-C", "link-arg=-Tdefmt.x",
-]
-
-[env]
-DEFMT_LOG = "debug"
+# Workspace root config — intentionally keeps no default target or linker
+# flags here.  Embedded targets and linker scripts are declared per-crate
+# (firmware/.cargo/config.toml, bootloader/.cargo/config.toml) so the host
+# crate (`capture`) builds for the native macOS target and the bootloader
+# does not pick up defmt linker scripts it does not use.

@@ -5,7 +5,7 @@ using sysbus
 
 mach create "f401"
 machine LoadPlatformDescription @renode/generated/stm32f401re.repl
-sysbus LoadELF @firmware/target/thumbv7em-none-eabihf/release/protocol-auditor-firmware
+sysbus LoadELF @target/thumbv7em-none-eabihf/release/firmware
 
 emulation CreateUartPtyTerminal "uart" "/tmp/f401-uart"
 connector Connect sysbus.usart2 uart
