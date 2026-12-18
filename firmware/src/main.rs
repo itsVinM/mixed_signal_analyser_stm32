@@ -4,9 +4,7 @@
 use defmt::info;
 use defmt_rtt as _;
 use embassy_executor::Spawner;
-use embassy_stm32::rcc::{
-    APBPrescaler, Pll, PllMul, PllPDiv, PllPreDiv, PllSource, Sysclk,
-};
+use embassy_stm32::rcc::{APBPrescaler, Pll, PllMul, PllPDiv, PllPreDiv, PllSource, Sysclk};
 use embassy_stm32::Config;
 use panic_probe as _;
 
@@ -52,15 +50,13 @@ async fn main(_spawner: Spawner) {
 
     #[cfg(feature = "digital")]
     {
-        _spawner
-            .spawn(digital::pwm_task(
-                p.TIM1, p.PA8, p.PA9, p.PA10, p.PA11,
-            ))
-            .unwrap();
+        let pwm_task = digital::pwm_task(p.TIM1, p.PA8, p.PA9, p.PA10, p.PA11)
+            .expect("failed to create PWM task");
+        _spawner.spawn(pwm_task);
 
-        _spawner
-            .spawn(digital::capture_task(p.TIM3, p.PA6))
-            .unwrap();
+        let capture_task =
+            digital::capture_task(p.TIM3, p.PA6).expect("failed to create capture task");
+        _spawner.spawn(capture_task);
     }
 
     #[cfg(not(any(feature = "analog", feature = "digital")))]

@@ -24,9 +24,16 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: thumbv7em-none-eabihf
-      - name: Cross-compile firmware (release)
+      - name: Install ARM size utility
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends binutils-arm-none-eabi
+      - name: Cross-compile firmware (analog, release)
         working-directory: firmware
         run: cargo build --release --locked
+      - name: Cross-compile firmware (digital, release)
+        working-directory: firmware
+        run: cargo build --release --locked --no-default-features --features digital --target-dir ../target/digital
       - name: Cross-compile bootloader (release)
         working-directory: bootloader
         run: cargo build --release --locked
+      - name: Check firmware memory budgets
+        run: bash scripts/check-memory.sh

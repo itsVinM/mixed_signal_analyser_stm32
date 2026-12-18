@@ -53,10 +53,7 @@ pub async fn run<'d>(
     let channel1: AnyAdcChannel<peripherals::ADC1> = pin1.degrade_adc();
 
     let ring_buf = unsafe {
-        core::slice::from_raw_parts_mut(
-            core::ptr::addr_of_mut!(ADC_RING) as *mut u16,
-            RING_LEN,
-        )
+        core::slice::from_raw_parts_mut(core::ptr::addr_of_mut!(ADC_RING) as *mut u16, RING_LEN)
     };
 
     let mut ring = Adc::new(adc).into_ring_buffered(
@@ -78,14 +75,18 @@ pub async fn run<'d>(
     _timer.set_period_us(1_000_000 / RATE_HZ, RoundTo::Faster);
     _timer.start();
 
-    uart.blocking_write(b"READY\n").ok();
-    info!("capture ready: {} pairs @ {} Hz", PAIRS, RATE_HZ);
+    if uart.blocking_write(b"READY\n").is_err() {
+        warn!("USART2 write failed while sending READY");
+    } else {
+        info!("capture ready: {} pairs @ {} Hz", PAIRS, RATE_HZ);
+    }
 
     let mut chunk = [0u16; CHUNK_LEN];
 
     loop {
         let mut cmd = [0u8; 1];
         if uart.blocking_read(&mut cmd).is_err() {
+            warn!("USART2 command read failed");
             continue;
         }
 
@@ -112,18 +113,37 @@ pub async fn run<'d>(
                 let raw = header.encode(crc);
 
                 if uart.blocking_write(&raw).is_err() {
+                    warn!("USART2 write failed while sending capture header");
                     continue;
                 }
+
+                let mut payload_sent = 0;
+                let mut payload_complete = true;
                 for part in payload.chunks(1024) {
                     if uart.blocking_write(part).is_err() {
+                        warn!(
+                            "USART2 payload write failed after {=usize} complete bytes",
+                            payload_sent
+                        );
+                        payload_complete = false;
                         break;
                     }
+                    payload_sent += part.len();
                 }
-                uart.blocking_flush().ok();
+                if !payload_complete {
+                    continue;
+                }
+
+                if uart.blocking_flush().is_err() {
+                    warn!("USART2 flush failed after capture payload");
+                    continue;
+                }
                 info!("sent {} pairs", PAIRS);
             }
             b'P' => {
-                uart.blocking_write(b"PONG\n").ok();
+                if uart.blocking_write(b"PONG\n").is_err() {
+                    warn!("USART2 write failed while sending PONG");
+                }
             }
             other => warn!("unknown command {=u8}", other),
         }
@@ -144,8 +164,7 @@ async fn capture(
     for i in 0..CHUNKS {
         match ring.read(chunk).await {
             Ok(n) if n == CHUNK_LEN => unsafe {
-                let dst =
-                    (core::ptr::addr_of_mut!(ADC_DUMP) as *mut u16).add(i * CHUNK_LEN);
+                let dst = (core::ptr::addr_of_mut!(ADC_DUMP) as *mut u16).add(i * CHUNK_LEN);
                 core::ptr::copy_nonoverlapping(chunk.as_ptr(), dst, n);
             },
             _ => {

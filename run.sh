@@ -82,6 +82,7 @@ build_all() {
   # embedded targets must be built from their crate dirs so per-crate
   # .cargo/config.toml (target/linker) applies
   (cd firmware  && cargo build --release)
+  (cd firmware  && cargo build --release --no-default-features --features digital --target-dir ../target/digital)
   (cd bootloader && cargo build --release)
   log "build complete"
 }
@@ -110,14 +111,6 @@ run_tests() {
   log "running host unit / property tests"
   cargo test --release -p capture
   cargo test --release -p shared
-  # firmware prop_tests are host-only (cfg not target_os="none") but
-  # `mod prop_tests;` is not wired into firmware/src/main.rs, so they are
-  # not part of the build yet. Report them as available instead of failing.
-  if grep -q "mod prop_tests" firmware/src/main.rs 2>/dev/null; then
-    (cd firmware && cargo test --release --features analog -- prop_tests) || true
-  else
-    warn "firmware prop_tests not wired into main.rs (add 'mod prop_tests;') — skipped"
-  fi
   log "tests complete"
 }
 
@@ -131,8 +124,6 @@ list_tests() {
     grep -rn "#\[test\]" host/src 2>/dev/null | sed 's/^/  /' || true
     echo "## shared"
     grep -rn "#\[test\]" shared/src 2>/dev/null | sed 's/^/  /' || true
-    echo "## firmware (prop_tests, host-only, not yet wired)"
-    grep -rn "#\[test\]" firmware/src/prop_tests.rs 2>/dev/null | sed 's/^/  /' || true
   } | grep -v "^  $" || true
 }
 

@@ -1,155 +1,138 @@
 # Mixed Signal Analyser — STM32F401RE
 
-Bare-metal firmware for a mixed signal analyser running on the STM32F401RE (Nucleo-64).
-Written in Rust using the Embassy async executor — no heap, no OS, no RTOS abstraction layer.
+Bare-metal Rust firmware for the NUCLEO-F401RE, using Embassy for the async
+executor and STM32 peripheral HAL. It has no heap or operating system.
 
----
+This is **kernel-like learning material, not a custom kernel**: Embassy schedules
+statically allocated async tasks cooperatively, and interrupts wake tasks when
+their awaited events occur. The firmware does not implement process isolation,
+preemptive scheduling, or a general-purpose driver model. See
+[docs/DEBUGGING.md](docs/DEBUGGING.md) for the runtime model and a probe-rs guide.
+For the detailed pin assignments and file-by-file guide, see
+[docs/PROJECT_MAP.md](docs/PROJECT_MAP.md).
 
-## What it does
+## What currently runs
 
-| Subsystem | Hardware | Detail |
+| Build mode | Existing hardware | Behavior |
 |---|---|---|
-| Analogue capture | PA0, PA1 → ADC1 | DMA ring buffer (4096 samples), interleaved 2-channel, converted to mV |
-| PWM generation | PA8–PA11 → TIM1 | 4 channels at 10 kHz: 25 / 50 / 75 / 10 % duty cycles |
-| PWM input capture | PA6 → TIM3 | Measures period ticks, pulse width, duty cycle % |
-| Boot health checks | RCC, SRAM | Clock tree verification, stack canary (0xDEAD_BEEF), RAM pattern test |
+| `analog` (default) | PA0/PA1 → ADC1, TIM3 TRGO, DMA2, USART2 | On `S` over USART2, captures 8,192 interleaved sample pairs at 10 kpair/s and sends a CRC-protected frame. |
+| `digital` | TIM1 → PA8–PA11; PA6 → TIM3 input capture | Generates four 10 kHz PWM outputs (25%, 50%, 75%, 10%) and reports the measured input period/pulse width/duty cycle. Jumper an output to PA6. |
 
-Analogue and digital modes are selected at compile time via feature flags — no branching at runtime.
+The ADC DMA ring is **8,192 `u16` samples = 4,096 two-channel pairs**. The
+firmware copies 8,192 pairs into a separate static capture buffer before sending
+the 32 KiB payload. “Sample” can mean either a channel reading or a time-aligned
+pair, so the units are stated explicitly here.
 
----
+The `analog` and `digital` features use TIM3/PA6 differently and must be built
+separately. The bootloader and firmware occupy separate flash regions: 32 KiB
+for the bootloader at `0x0800_0000`, then 480 KiB for the application at
+`0x0800_8000`. SRAM is 96 KiB (`0x2000_0000`–`0x2001_8000`).
 
-## Technical highlights
+## Runtime and safety status
 
-- **DMA ring buffer** — ADC samples land in a static `[u16; 4096]` without CPU intervention; Embassy's `into_ring_buffered` drives continuous dual-channel acquisition
-- **Two independent timers** — TIM1 as SimplePwm (output), TIM3 as PwmInput (input capture), wired via `bind_interrupts!`
-- **Boot integrity** — before spawning any task, the firmware verifies the clock tree, writes/reads a stack canary, and pattern-tests 16 words of SRAM using `write_volatile`/`read_volatile`
-- **MPU** — 4 hardware memory protection regions configured before init: flash read-only, SRAM no-execute, peripheral space device memory, stack overflow guard at 0x2000_4000
-- **Custom bootloader** — separate binary at 0x0800_0000; validates application SP and reset vector before writing VTOR and branching via `msr msp` / `bx`
-- **Async on Cortex-M4** — Embassy's cooperative scheduler; tasks yield at `.await` points, no preemption needed
-- **Zero heap** — no `alloc`, no dynamic dispatch; all buffers are static
+- The firmware configures an 84 MHz system clock from HSI and initializes
+  Embassy before entering the selected mode.
+- Digital mode runs two executor tasks. Analog mode currently runs a single
+  async entry task and uses blocking UART I/O around its async DMA reads.
+- The bootloader checks that the application stack pointer is in SRAM and its
+  reset vector points into application flash, then updates VTOR and branches.
+  This is a sanity check, **not** image authentication, CRC validation, or a
+  firmware-update mechanism.
+- `firmware/src/health.rs` and `firmware/src/mpu.rs` are not compiled into or
+  called by the current firmware. There is no active boot-time RAM test,
+  stack canary, MPU setup, or stack guard. In particular, do not enable the
+  fixed-address RAM checks without redesigning them around the actual linker
+  layout; they may overwrite live firmware data.
 
----
+## Build and test
 
-## Flash layout
-
-```
-0x0800_0000  bootloader  (32 KB — sectors 0–1)
-0x0800_8000  firmware    (480 KB — sectors 2–7)
-0x2000_0000  SRAM        (96 KB)
-0x2000_4000    └── stack overflow guard (256 B, MPU region 3 → MemFault)
-0x2001_8000    └── stack top
-```
-
----
-
-## Build & flash
-
-Each crate declares its own target/linker in its `.cargo/config.toml`, so build from inside the crate directory:
+Build embedded crates from their directories so their target and linker
+configuration is used:
 
 ```bash
-# 1. Bootloader
-cd bootloader && cargo build --release
-probe-rs download --chip STM32F401RETx \
-    ../target/thumbv7em-none-eabihf/release/bootloader
+rustup target add thumbv7em-none-eabihf
 
-# 2. Firmware (analogue mode, default feature)
-cd ../firmware && cargo build --release
-probe-rs download --chip STM32F401RETx \
-    ../target/thumbv7em-none-eabihf/release/firmware
+(cd firmware && cargo build --release --locked) # analog (default)
+(cd firmware && cargo build --release --locked \
+  --no-default-features --features digital --target-dir ../target/digital)
+(cd bootloader && cargo build --release --locked)
 
-# 3. Attach RTT and run
-probe-rs run --chip STM32F401RETx \
-    ../target/thumbv7em-none-eabihf/release/firmware
+cargo test --locked -p capture -p shared
 
-# Digital mode (from the firmware directory)
-cargo build --release --no-default-features --features digital
-
-# Host capture tool (native macOS/Linux target)
-cargo build --release -p capture
+# CI-equivalent size report/check (requires arm-none-eabi-size)
+bash scripts/check-memory.sh
 ```
 
-Requires [probe-rs](https://probe.rs) and an ST-Link on the Nucleo board.
+The workspace root defines the active profiles: development builds are
+unoptimized with debug information; release builds optimize for size, retain
+debug information, and use LTO. Digital firmware is placed in a separate
+target directory so building it does not overwrite the analog ELF used by
+Renode.
 
----
+CI checks memory usage with `arm-none-eabi-size`: each firmware image has a
+432 KiB flash budget and 64 KiB static-RAM budget; the bootloader has a 28 KiB
+flash budget and the same RAM budget. These leave room in the physical regions
+for future code and runtime stack use.
 
-## Single entry point (`run.sh`)
-
-`run.sh` drives the whole pipeline:
+`run.sh` provides the following convenience commands:
 
 ```bash
-./run.sh            # docker → build → renode SIL → run tests
-./run.sh docker     # only ensure docker is up (macOS → OrbStack, linux → direct)
-./run.sh build      # only build all crates
-./run.sh sim        # docker + build + launch renode simulation
-./run.sh test       # build + run host unit / property tests
-./run.sh tests      # inventory of all available tests
-./run.sh no-renode  # docker + build + test (skip renode)
+./run.sh build      # Build analog, digital, bootloader, and host capture
+./run.sh test       # Build all modes, then run host tests (no Docker required)
+./run.sh tests      # List the test inventory
+./run.sh sim        # Ensure Docker, build all modes, then run Renode + capture
+./run.sh no-renode  # Ensure Docker, build all modes, and test without Renode
+./run.sh docker     # Check/start the Docker service
 ```
 
-On macOS it launches OrbStack to reach the docker daemon; on linux it uses docker directly.
+With no argument, `./run.sh` runs the full Docker/build/Renode/test pipeline.
+On macOS its Docker check starts OrbStack; on Linux it expects Docker to be
+managed externally.
 
----
+For board flashing, RTT logs, breakpoints, and troubleshooting, follow the
+[probe-rs debugging guide](docs/DEBUGGING.md). A Nucleo board with its onboard
+ST-Link is needed for hardware debugging; the host tests and cross-builds do
+not require attached hardware.
 
-## Renode simulation (SIL)
+After flashing, follow the
+[hardware acceptance checklist](docs/HARDWARE_ACCEPTANCE.md) to verify ADC
+voltage readings, PWM loopback, and the UART frame CRC.
 
-The `renode/` directory boots the firmware under Renode and exposes USART2 on a PTY:
+The analog host tool can be run directly after flashing/running analog firmware:
 
 ```bash
-bash renode/run-f401.sh
+cargo run --release -p capture -- \
+  --port /dev/cu.usbmodemXXXX --out capture.csv --baud 921600
 ```
 
-This requires:
-- `renode` on PATH (installed via Homebrew: `brew install renode`)
-- The firmware built first (`cargo build --release -p firmware` from `firmware/`)
+Use the serial device name for your OS (for example, `/dev/ttyACM0` on many
+Linux systems). This is separate from RTT: USART2 carries capture commands/data;
+probe-rs reads firmware logs over RTT.
 
-The script loads `target/thumbv7em-none-eabihf/release/firmware`, starts the machine, and runs the host `capture` tool against the PTY.
+## Simulation and optional tools
 
----
+`./run.sh sim` ensures Docker is available, builds all modes, then invokes
+`renode/run-f401.sh`. The simulation script currently boots the analog ELF and
+connects Renode's USART2 to `/tmp/f401-uart`; it also runs the host capture
+tool. Renode and Docker are optional and not needed for normal builds or
+probe-rs hardware debugging. The generated Renode platform and logs are under
+`renode/generated/`.
 
-## Docker (via OrbStack on macOS)
+`container/compose.yaml` contains separate optional container workflows for
+serial tooling and probe-rs flashing. They are not required for firmware
+development when Rust and probe-rs are installed locally.
 
-See `container/` for the faultforge sandbox:
+## Pin map
 
-```bash
-docker compose -f container/compose.yaml config
-docker compose -f container/compose.yaml build
-```
+**Board:** NUCLEO-F401RE · **MCU:** STM32F401RE, Cortex-M4 at 84 MHz
 
-On macOS, OrbStack must be running for the docker daemon socket (`/Users/vins/.orbstack/run/docker.sock`) — `run.sh docker` handles this automatically.
-
----
-
-## Tests
-
-```bash
-# Host unit / property tests
-cargo test --release -p capture
-cargo test --release -p shared
-
-# All tests via the entry point
-./run.sh test
-
-# List every available test
-./run.sh tests
-```
-
-Firmware property tests (`firmware/src/prop_tests.rs`) are host-only but not yet wired into `firmware/src/main.rs` — add `mod prop_tests;` to include them.
-
----
-
-## Hardware
-
-**Board:** NUCLEO-F401RE  
-**MCU:** STM32F401RE — Cortex-M4 @ 84 MHz (configured via PLL: HSI → /8 → ×168 → /4)
-
-```
-PA0  — ADC1 CH0  (analogue in)
-PA1  — ADC1 CH1  (analogue in)
-PA6  — TIM3 CH1  (PWM capture in)
-PA8  — TIM1 CH1  (PWM out 25%)
-PA9  — TIM1 CH2  (PWM out 50%)
-PA10 — TIM1 CH3  (PWM out 75%)
-PA11 — TIM1 CH4  (PWM out 10%)
-```
-
----
+| Pin | Function |
+|---|---|
+| PA0 | ADC1 channel 0, analog input |
+| PA1 | ADC1 channel 1, analog input |
+| PA2 / PA3 | USART2 TX / RX |
+| PA6 | TIM3 channel 1, PWM capture input |
+| PA8 | TIM1 channel 1, PWM output, 25% |
+| PA9 | TIM1 channel 2, PWM output, 50% |
+| PA10 | TIM1 channel 3, PWM output, 75% |
+| PA11 | TIM1 channel 4, PWM output, 10% |

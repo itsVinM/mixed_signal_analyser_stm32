@@ -190,4 +190,50 @@ mod tests {
         let crc = expected_crc(&header, &payload);
         assert_ne!(crc, expected_crc(&header, &[1u8, 2, 3, 5]));
     }
+
+    #[test]
+    fn crc_detects_every_single_bit_payload_change() {
+        let header = sample_header();
+        let payload: Vec<u8> = (0..32).map(|index| (index * 37) as u8).collect();
+        let expected = expected_crc(&header, &payload);
+
+        for byte_index in 0..payload.len() {
+            for bit in 0..8 {
+                let mut changed = payload.clone();
+                changed[byte_index] ^= 1 << bit;
+                assert_ne!(expected, expected_crc(&header, &changed));
+            }
+        }
+    }
+
+    #[test]
+    fn crc_detects_single_bit_changes_in_covered_header_fields() {
+        let header = sample_header();
+        let payload = [0x12, 0x34, 0x56, 0x78];
+        let expected = expected_crc(&header, &payload);
+
+        for bit in 0..8 {
+            let changed = Header {
+                flags: header.flags ^ (1 << bit),
+                ..header
+            };
+            assert_ne!(expected, expected_crc(&changed, &payload));
+        }
+
+        for bit in 0..16 {
+            let changed = Header {
+                n_pairs: header.n_pairs ^ (1 << bit),
+                ..header
+            };
+            assert_ne!(expected, expected_crc(&changed, &payload));
+        }
+
+        for bit in 0..32 {
+            let changed = Header {
+                rate_hz: header.rate_hz ^ (1 << bit),
+                ..header
+            };
+            assert_ne!(expected, expected_crc(&changed, &payload));
+        }
+    }
 }

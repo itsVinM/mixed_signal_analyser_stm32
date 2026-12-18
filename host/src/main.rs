@@ -11,11 +11,10 @@ use std::process::ExitCode;
 use std::time::Duration;
 
 use serialport::SerialPort;
+use shared::capture::{counts_to_mv, decode_pair};
 use shared::frame::{expected_crc, Header, HEADER_LEN, MAGIC};
 
 const DEFAULT_BAUD: u32 = 921_600;
-const VREF_MV: u32 = 3_300;
-const ADC_FULL_SCALE: u32 = 4_095;
 
 fn main() -> ExitCode {
     match run() {
@@ -39,8 +38,7 @@ fn run() -> Result<(), Box<dyn Error>> {
     port.flush()?;
 
     let raw = read_header_after_magic(port.as_mut())?;
-    let (header, stored_crc) =
-        Header::decode(&raw).ok_or("device sent an invalid frame header")?;
+    let (header, stored_crc) = Header::decode(&raw).ok_or("device sent an invalid frame header")?;
 
     let mut payload = vec![0u8; header.payload_len()];
     port.read_exact(&mut payload)
@@ -48,14 +46,13 @@ fn run() -> Result<(), Box<dyn Error>> {
 
     let actual_crc = expected_crc(&header, &payload);
     if actual_crc != stored_crc {
-        return Err(format!(
-            "CRC mismatch: frame says {stored_crc:#06x}, local {actual_crc:#06x}"
-        )
-        .into());
+        return Err(
+            format!("CRC mismatch: frame says {stored_crc:#06x}, local {actual_crc:#06x}").into(),
+        );
     }
 
     write_csv(&args.out, &header, &payload)?;
-    print_summary(&header, &payload, &args.out);
+    print_summary(&header, &payload, &args.out)?;
 
     Ok(())
 }
@@ -127,16 +124,16 @@ fn write_csv(path: &str, header: &Header, payload: &[u8]) -> Result<(), Box<dyn 
     writeln!(out, "index,time_s,ch0_counts,ch0_mv,ch1_counts,ch1_mv")?;
 
     for i in 0..header.n_pairs as usize {
-        let base = i * 4;
-        let ch0 = u16::from_le_bytes([payload[base], payload[base + 1]]);
-        let ch1 = u16::from_le_bytes([payload[base + 2], payload[base + 3]]);
+        let pair = decode_pair(payload, i).ok_or("short payload while writing CSV")?;
         let time_s = i as f64 / header.rate_hz as f64;
 
         writeln!(
             out,
-            "{i},{time_s:.6},{ch0},{},{ch1},{}",
-            counts_to_mv(ch0),
-            counts_to_mv(ch1)
+            "{i},{time_s:.6},{},{},{},{}",
+            pair.channel0,
+            counts_to_mv(pair.channel0),
+            pair.channel1,
+            counts_to_mv(pair.channel1)
         )?;
     }
 
@@ -144,25 +141,19 @@ fn write_csv(path: &str, header: &Header, payload: &[u8]) -> Result<(), Box<dyn 
     Ok(())
 }
 
-fn counts_to_mv(counts: u16) -> u32 {
-    counts as u32 * VREF_MV / ADC_FULL_SCALE
-}
-
-fn print_summary(header: &Header, payload: &[u8], out: &str) {
+fn print_summary(header: &Header, payload: &[u8], out: &str) -> Result<(), Box<dyn Error>> {
     let mut min0 = u16::MAX;
     let mut max0 = 0u16;
     let mut min1 = u16::MAX;
     let mut max1 = 0u16;
 
     for i in 0..header.n_pairs as usize {
-        let base = i * 4;
-        let ch0 = u16::from_le_bytes([payload[base], payload[base + 1]]);
-        let ch1 = u16::from_le_bytes([payload[base + 2], payload[base + 3]]);
+        let pair = decode_pair(payload, i).ok_or("short payload while summarizing capture")?;
 
-        min0 = min0.min(ch0);
-        max0 = max0.max(ch0);
-        min1 = min1.min(ch1);
-        max1 = max1.max(ch1);
+        min0 = min0.min(pair.channel0);
+        max0 = max0.max(pair.channel0);
+        min1 = min1.min(pair.channel1);
+        max1 = max1.max(pair.channel1);
     }
 
     let duration_s = header.n_pairs as f64 / header.rate_hz as f64;
@@ -182,6 +173,7 @@ fn print_summary(header: &Header, payload: &[u8], out: &str) {
         counts_to_mv(max1)
     );
     eprintln!("wrote {out}");
+    Ok(())
 }
 
 fn print_help() {
@@ -190,15 +182,4 @@ fn print_help() {
 
 Sends 'S', reads one fixed-length block, verifies the CRC-16, writes CSV."
     );
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn counts_to_mv_covers_the_rails() {
-        assert_eq!(counts_to_mv(0), 0);
-        assert_eq!(counts_to_mv(ADC_FULL_SCALE as u16), VREF_MV);
-    }
 }

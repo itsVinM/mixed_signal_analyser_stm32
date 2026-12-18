@@ -1,23 +1,17 @@
 use defmt::*;
 use embassy_stm32::gpio::OutputType;
-use embassy_stm32::peripherals::{PA6, PA8, PA9, PA10, PA11, TIM1, TIM3};
-use embassy_stm32::Peri;
+use embassy_stm32::peripherals::{PA10, PA11, PA6, PA8, PA9, TIM1, TIM3};
 use embassy_stm32::time::khz;
 use embassy_stm32::timer::pwm_input::PwmInput;
 use embassy_stm32::timer::simple_pwm::{PwmPin, SimplePwm};
+use embassy_stm32::Peri;
 use embassy_stm32::{bind_interrupts, peripherals, timer};
 use embassy_time::Timer;
 
-// INTERRUPT BINDING 
+// INTERRUPT BINDING
 bind_interrupts!(struct Irqs {
     TIM3 => timer::CaptureCompareInterruptHandler<peripherals::TIM3>;
 });
-
-// DATA STRUCTURE
-pub struct PwmSignal {
-    pub frequency_hz: u32,
-    pub duty_cycle_pct: u32,
-}
 
 const CLOCK_SPEED: u32 = 10; // Clock speed in kHz
 
@@ -42,12 +36,12 @@ pub async fn pwm_task(
     let ch4_pin = PwmPin::new(pa11, OutputType::PushPull);
 
     // Initialize SimplePwm with all 4 channels
-    let mut pwm = SimplePwm::new(
+    let pwm = SimplePwm::new(
         tim1,
-        Some(ch1_pin),  // Ch1 - PA8
-        Some(ch2_pin),  // Ch2 - PA9
-        Some(ch3_pin),  // Ch3 - PA10
-        Some(ch4_pin),  // Ch4 - PA11
+        Some(ch1_pin), // Ch1 - PA8
+        Some(ch2_pin), // Ch2 - PA9
+        Some(ch3_pin), // Ch3 - PA10
+        Some(ch4_pin), // Ch4 - PA11
         khz(CLOCK_SPEED),
         Default::default(),
     );
@@ -72,9 +66,9 @@ pub async fn pwm_task(
 
     loop {
         // Set different duty cycles for each channel
-        channels.ch1.set_duty_cycle_fraction(1, 4);  // 25%
-        channels.ch2.set_duty_cycle_fraction(1, 2);  // 50%
-        channels.ch3.set_duty_cycle_fraction(3, 4);  // 75%
+        channels.ch1.set_duty_cycle_fraction(1, 4); // 25%
+        channels.ch2.set_duty_cycle_fraction(1, 2); // 50%
+        channels.ch3.set_duty_cycle_fraction(3, 4); // 75%
         channels.ch4.set_duty_cycle_fraction(1, 10); // 10%
 
         Timer::after_millis(5000).await;
@@ -85,17 +79,14 @@ pub async fn pwm_task(
 /// Measures frequency and duty cycle of signal connected to PA6
 /// Connect any of the PWM outputs (PA8, PA9, PA10, PA11) to PA6 to measure
 #[embassy_executor::task]
-pub async fn capture_task(
-    tim3: Peri<'static, TIM3>,
-    pa6: Peri<'static, PA6>,
-) -> ! {
+pub async fn capture_task(tim3: Peri<'static, TIM3>, pa6: Peri<'static, PA6>) -> ! {
     // Create PWM input on TIM3, channel 1, listening on PA6
     let mut pwm_input = PwmInput::new_ch1(
         tim3,
         pa6,
         Irqs,
         embassy_stm32::gpio::Pull::None,
-        khz(CLOCK_SPEED),  // Must match pwm_task frequency!
+        khz(CLOCK_SPEED), // Must match pwm_task frequency!
     );
 
     pwm_input.enable();
