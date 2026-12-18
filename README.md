@@ -1,4 +1,4 @@
-# Mixed Signal Analyser — STM32F401RE
+# stm32_daq — STM32F401RE
 
 Bare-metal Rust firmware for the NUCLEO-F401RE, using Embassy for the async
 executor and STM32 peripheral HAL. It has no heap or operating system.

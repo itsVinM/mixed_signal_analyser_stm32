@@ -56,11 +56,22 @@ The executor starts two tasks:
 - `pwm_task` configures TIM1 channels 1–4 on PA8–PA11 and sets the four duty
   cycles. It periodically yields to the executor.
 - `capture_task` configures TIM3 channel 1 on PA6 and periodically reads the
-  input capture measurements.
+  input capture measurements with a 1 MHz timer tick.
 
-Connect one of the PWM output pins to PA6 to observe a generated signal. The
-capture timer's tick units depend on its configured timer clock and prescaler;
-the displayed raw ticks are not themselves a frequency in hertz.
+Connect one of the PWM output pins to PA6 to observe a generated signal. RTT
+reports frequency, signed frequency error in ppm, duty-cycle error from the
+nearest configured output, and raw period/width ticks. A nominal 10 kHz signal
+has a period of about 100 ticks at the configured 1 MHz capture rate. That
+gives about 100 Hz (1%) period resolution at 10 kHz; ppm is the reported
+arithmetic unit, not the physical accuracy.
+
+At startup the firmware fills the unused main-stack region bounded by the
+linker symbols `_stack_end` and `_stack_start`; later reports scan that region
+to estimate high-water use and remaining headroom. The estimate includes
+diagnostic call depth and should be treated as a conservative runtime
+observation, not a proof against every possible call path. The custom
+HardFault handler reports the stacked PC/LR and SCB CFSR/HFSR/MMFAR/BFAR via
+RTT, then halts.
 
 ## Prerequisites
 
@@ -234,7 +245,9 @@ disabled in the debugger.
 3. Confirm the image was built for the correct feature and linked at the
    expected flash origin. The firmware's vector table starts at
    `0x0800_8000`; the bootloader is at `0x0800_0000`.
-4. Do not treat the unused MPU and fixed-address health-check modules as
+4. Read the HardFault register report over RTT if available. The stacked PC can
+   be mapped back to source with `arm-none-eabi-addr2line` and the matching ELF.
+5. Do not treat the unused MPU and fixed-address health-check modules as
    active protections or diagnostics.
 
 ### Analog capture produces no data
@@ -253,9 +266,8 @@ disabled in the debugger.
 1. Build with only `digital` enabled.
 2. Verify PA8–PA11 with a logic analyzer or oscilloscope.
 3. Jumper one output to PA6 and ensure board ground is common.
-4. Compare period and pulse-width ticks; duty cycle should correspond to the
-   selected output. Check timer-clock/prescaler assumptions before converting
-   raw ticks into time.
+4. Check the reported frequency and error, then confirm the nearest nominal
+   duty matches the selected output. Raw period/width ticks use 1 MHz.
 
 ## No-hardware checks
 

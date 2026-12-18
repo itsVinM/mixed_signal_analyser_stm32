@@ -1,7 +1,7 @@
 use defmt::*;
 use embassy_stm32::gpio::OutputType;
 use embassy_stm32::peripherals::{PA10, PA11, PA6, PA8, PA9, TIM1, TIM3};
-use embassy_stm32::time::khz;
+use embassy_stm32::time::{khz, mhz};
 use embassy_stm32::timer::pwm_input::PwmInput;
 use embassy_stm32::timer::simple_pwm::{PwmPin, SimplePwm};
 use embassy_stm32::Peri;
@@ -14,6 +14,8 @@ bind_interrupts!(struct Irqs {
 });
 
 const CLOCK_SPEED: u32 = 10; // Clock speed in kHz
+const CAPTURE_TICK_HZ: u32 = 1_000_000;
+const NOMINAL_DUTIES_PERCENT: [u8; 4] = [25, 50, 75, 10];
 
 // PWM OUTPUT TASK - All 4 TIM1 channels simultaneously
 /// Generates 4 independent PWM signals:
@@ -81,13 +83,7 @@ pub async fn pwm_task(
 #[embassy_executor::task]
 pub async fn capture_task(tim3: Peri<'static, TIM3>, pa6: Peri<'static, PA6>) -> ! {
     // Create PWM input on TIM3, channel 1, listening on PA6
-    let mut pwm_input = PwmInput::new_ch1(
-        tim3,
-        pa6,
-        Irqs,
-        embassy_stm32::gpio::Pull::None,
-        khz(CLOCK_SPEED), // Must match pwm_task frequency!
-    );
+    let mut pwm_input = PwmInput::new_ch1(tim3, pa6, Irqs, embassy_stm32::gpio::Pull::None, mhz(1));
 
     pwm_input.enable();
 
@@ -97,18 +93,40 @@ pub async fn capture_task(tim3: Peri<'static, TIM3>, pa6: Peri<'static, PA6>) ->
     info!("✓ PA6 (TIM3 Ch1) - Measuring input signal");
     info!("Connect any PWM output (PA8/PA9/PA10/PA11) → PA6");
 
+    let mut measurements = 0u32;
     loop {
         // Wait between measurements
         Timer::after_millis(500).await;
+        measurements += 1;
 
         // Read measurements
         let period_ticks = pwm_input.get_period_ticks();
         let width_ticks = pwm_input.get_width_ticks();
-        let duty_cycle_pct = pwm_input.get_duty_cycle();
-
-        info!(
-            "  Period: {} ticks | Width: {} ticks | Duty: {}%",
-            period_ticks, width_ticks, duty_cycle_pct
-        );
+        match shared::capture::pwm_metrics(
+            period_ticks,
+            width_ticks,
+            CAPTURE_TICK_HZ,
+            CLOCK_SPEED * 1_000,
+            &NOMINAL_DUTIES_PERCENT,
+        ) {
+            Some(metrics) => info!(
+                "PWM period={} ticks width={} ticks freq={} Hz error={=i32} ppm duty={}.{:02}% nearest={}%, duty_error={=i32} bp",
+                period_ticks,
+                width_ticks,
+                metrics.measured_frequency_hz,
+                metrics.frequency_error_ppm,
+                metrics.duty_basis_points / 100,
+                metrics.duty_basis_points % 100,
+                metrics.nearest_nominal_duty_percent,
+                metrics.duty_error_basis_points
+            ),
+            None => warn!(
+                "no valid PWM capture (period={} ticks, width={} ticks)",
+                period_ticks, width_ticks
+            ),
+        }
+        if measurements % 20 == 0 {
+            crate::diagnostics::report_stack_watermark();
+        }
     }
 }

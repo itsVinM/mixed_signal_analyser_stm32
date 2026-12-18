@@ -4,6 +4,13 @@ Use the existing NUCLEO-F401RE pins only. This checklist verifies the
 analog-capture and digital-PWM paths after the software build passes.
 For the complete pin/function map, see [PROJECT_MAP.md](PROJECT_MAP.md).
 
+## Observed hardware status
+
+**Not run in the current environment:** `probe-rs list` found no connected
+debug probe. There are no observed ADC voltages/counts, PWM frequency/duty
+measurements, missed-sample counts, or physical CRC results to publish yet.
+The tolerances below are acceptance criteria, not measured results.
+
 ## Safety and setup
 
 - [ ] Use a NUCLEO-F401RE with its onboard ST-Link connected.
@@ -71,6 +78,11 @@ For the complete pin/function map, see [PROJECT_MAP.md](PROJECT_MAP.md).
    - Expected PWM frequency: 10 kHz (nominal period 100 us).
    - Expected PA8 duty cycle: 25%, within ±1 percentage point.
    - Expected period: 100 us, within ±1% when independently measured.
+   - Firmware capture uses a 1 MHz counter tick and reports measured frequency,
+     frequency error in ppm, duty, and duty error in basis points relative to
+     the nearest configured output duty.
+   - At 10 kHz, the 1 us counter tick gives about 100 Hz (1%) frequency
+     resolution; ppm output is not a claim of ppm-level accuracy.
 
 3. Repeat with PA9, PA10, and PA11 connected to PA6:
 
@@ -80,8 +92,9 @@ For the complete pin/function map, see [PROJECT_MAP.md](PROJECT_MAP.md).
    | PA10 | 75% |
    | PA11 | 10% |
 
-   Each output should remain at 10 kHz. The firmware reports timer ticks and
-   integer duty percent; use the configured timer clock to interpret ticks.
+   Each output should remain at 10 kHz. The reported nearest duty should match
+   the output under test; independently verify the signal with an oscilloscope
+   or logic analyzer.
 
 4. Remove the jumper before changing modes or rewiring.
 
@@ -91,3 +104,18 @@ For reproducibility, record the board revision, firmware commit, feature mode,
 measured VDDA/input voltages, host OS/serial port, and observed counts or PWM
 measurements. A software cross-build alone does not establish that these
 electrical and timing checks pass on a physical board.
+
+The analog firmware currently has only the DMA acquisition path. It logs DMA
+ring-overrun events, but Embassy's ring API does not expose an exact number of
+lost samples for an overrun. Polling-versus-interrupt-versus-DMA CPU-cost and
+missed-sample comparisons have not been measured or implemented as selectable
+acquisition modes; do not report the DMA build or its overrun-event count as
+that comparison.
+
+| Test | Observed result | Board/instrument/settings |
+|---|---|---|
+| PA0/PA1 ground ADC counts | Pending | |
+| PA0/PA1 known voltage counts | Pending | |
+| Frame row count and CRC | Pending | |
+| PA8/PA9/PA10/PA11 loopback frequency/duty | Pending | |
+| Acquisition CPU cost / missed samples | Pending | |

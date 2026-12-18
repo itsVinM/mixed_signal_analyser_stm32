@@ -8,6 +8,8 @@ use embassy_stm32::rcc::{APBPrescaler, Pll, PllMul, PllPDiv, PllPreDiv, PllSourc
 use embassy_stm32::Config;
 use panic_probe as _;
 
+mod diagnostics;
+
 #[cfg(feature = "analog")]
 use embassy_stm32::usart::{Config as UartConfig, Uart};
 
@@ -20,8 +22,23 @@ mod digital;
 #[cfg(all(feature = "analog", feature = "digital"))]
 compile_error!("analog and digital both need TIM3/PA6; enable only one");
 
+#[cortex_m_rt::exception]
+unsafe fn HardFault(frame: &cortex_m_rt::ExceptionFrame) -> ! {
+    let cfsr = core::ptr::read_volatile(0xE000_ED28 as *const u32);
+    let hfsr = core::ptr::read_volatile(0xE000_ED2C as *const u32);
+    let mmfar = core::ptr::read_volatile(0xE000_ED34 as *const u32);
+    let bfar = core::ptr::read_volatile(0xE000_ED38 as *const u32);
+    diagnostics::report_hard_fault(frame.pc(), frame.lr(), cfsr, hfsr, mmfar, bfar);
+
+    loop {
+        cortex_m::asm::wfi();
+    }
+}
+
 #[embassy_executor::main]
 async fn main(_spawner: Spawner) {
+    diagnostics::initialize_stack_watermark();
+
     let mut config = Config::default();
     config.rcc.pll = Some(Pll {
         prediv: PllPreDiv::Div8,   // M=8
@@ -37,6 +54,7 @@ async fn main(_spawner: Spawner) {
 
     let p = embassy_stm32::init(config);
     info!("booting...");
+    diagnostics::report_stack_watermark();
 
     #[cfg(feature = "analog")]
     {

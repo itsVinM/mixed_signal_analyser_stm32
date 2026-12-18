@@ -82,6 +82,7 @@ pub async fn run<'d>(
     }
 
     let mut chunk = [0u16; CHUNK_LEN];
+    let mut dma_overrun_events = 0u32;
 
     loop {
         let mut cmd = [0u8; 1];
@@ -92,9 +93,25 @@ pub async fn run<'d>(
 
         match cmd[0] {
             b'S' => {
-                if !capture(&mut ring, &mut chunk).await {
-                    warn!("capture failed");
-                    continue;
+                match capture(&mut ring, &mut chunk).await {
+                    Ok(()) => {}
+                    Err(CaptureError::DmaOverrun { completed_chunks }) => {
+                        dma_overrun_events = dma_overrun_events.saturating_add(1);
+                        warn!(
+                            "DMA ring overrun after {} complete chunks; overrun events={}; exact lost-sample count is unavailable",
+                            completed_chunks, dma_overrun_events
+                        );
+                        crate::diagnostics::report_stack_watermark();
+                        continue;
+                    }
+                    Err(CaptureError::UnexpectedChunkLength { actual }) => {
+                        warn!(
+                            "DMA returned an unexpected chunk length: {} (expected {})",
+                            actual, CHUNK_LEN
+                        );
+                        crate::diagnostics::report_stack_watermark();
+                        continue;
+                    }
                 }
 
                 let payload = unsafe {
@@ -138,7 +155,11 @@ pub async fn run<'d>(
                     warn!("USART2 flush failed after capture payload");
                     continue;
                 }
-                info!("sent {} pairs", PAIRS);
+                crate::diagnostics::report_stack_watermark();
+                info!(
+                    "sent {} pairs; DMA overrun events since boot={}",
+                    PAIRS, dma_overrun_events
+                );
             }
             b'P' => {
                 if uart.blocking_write(b"PONG\n").is_err() {
@@ -150,30 +171,43 @@ pub async fn run<'d>(
     }
 }
 
+enum CaptureError {
+    DmaOverrun { completed_chunks: usize },
+    UnexpectedChunkLength { actual: usize },
+}
+
 async fn capture(
     ring: &mut embassy_stm32::adc::RingBufferedAdc<
         '_,
         <peripherals::ADC1 as embassy_stm32::adc::BasicInstance>::Regs,
     >,
     chunk: &mut [u16; CHUNK_LEN],
-) -> bool {
+) -> Result<(), CaptureError> {
     ring.stop();
     ring.clear();
     ring.start();
 
     for i in 0..CHUNKS {
-        match ring.read(chunk).await {
-            Ok(n) if n == CHUNK_LEN => unsafe {
-                let dst = (core::ptr::addr_of_mut!(ADC_DUMP) as *mut u16).add(i * CHUNK_LEN);
-                core::ptr::copy_nonoverlapping(chunk.as_ptr(), dst, n);
-            },
-            _ => {
+        let n = match ring.read(chunk).await {
+            Ok(n) => n,
+            Err(_) => {
                 ring.stop();
-                return false;
+                return Err(CaptureError::DmaOverrun {
+                    completed_chunks: i,
+                });
             }
+        };
+        if n != CHUNK_LEN {
+            ring.stop();
+            return Err(CaptureError::UnexpectedChunkLength { actual: n });
+        }
+
+        unsafe {
+            let dst = (core::ptr::addr_of_mut!(ADC_DUMP) as *mut u16).add(i * CHUNK_LEN);
+            core::ptr::copy_nonoverlapping(chunk.as_ptr(), dst, n);
         }
     }
 
     ring.stop();
-    true
+    Ok(())
 }

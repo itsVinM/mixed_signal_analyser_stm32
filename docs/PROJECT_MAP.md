@@ -57,9 +57,17 @@ Embassy executor
   └─ capture_task: PA6 → TIM3 input capture → RTT measurements
 ```
 
-Connect one output to PA6 at a time. The capture task reports timer ticks and
-integer duty percentage; raw ticks require the timer clock configuration to
-convert to time.
+Connect one output to PA6 at a time. TIM3 counts at 1 MHz, so a nominal 10 kHz
+PWM period is about 100 ticks. RTT reports measured frequency, signed
+frequency error in ppm, duty-cycle error from the nearest configured output,
+and raw period/width ticks.
+At 10 kHz, one timer tick is 1 us, so the period measurement changes in about
+100 Hz (1%) steps; ppm is the arithmetic error unit, not a claim of ppm-level
+hardware accuracy.
+
+The firmware also paints unused main-stack space at startup and reports a
+linker-bounded high-water estimate. A HardFault logs the stacked PC/LR and
+Cortex-M fault-status registers over RTT.
 
 ## Source and configuration files
 
@@ -82,6 +90,7 @@ convert to time.
 | [`firmware/src/main.rs`](../firmware/src/main.rs) | Clock setup, Embassy initialization, and compile-time selection of analog or digital mode. |
 | [`firmware/src/analog.rs`](../firmware/src/analog.rs) | ADC1, TIM3 trigger, DMA2 ring, USART2 command handling, and framed capture transmit. |
 | [`firmware/src/digital.rs`](../firmware/src/digital.rs) | TIM1 PWM output task and TIM3/PA6 input-capture task. |
+| [`firmware/src/diagnostics.rs`](../firmware/src/diagnostics.rs) | Linker-symbol-bounded stack watermark and HardFault RTT reporting; does not use the fixed SRAM addresses in `health.rs`. |
 | [`firmware/src/health.rs`](../firmware/src/health.rs) | Experimental clock/RAM checks; not included in the running firmware. Its fixed RAM addresses are unsafe to enable without a linker-layout redesign. |
 | [`firmware/src/mpu.rs`](../firmware/src/mpu.rs) | Experimental direct MPU register setup; not called by current startup. |
 | [`firmware/Cargo.toml`](../firmware/Cargo.toml) | Firmware dependencies and mutually exclusive `analog`/`digital` features. |
@@ -108,7 +117,7 @@ update implementation.
 |---|---|
 | [`shared/src/lib.rs`](../shared/src/lib.rs) | `no_std` library root shared by firmware and host. |
 | [`shared/src/frame.rs`](../shared/src/frame.rs) | Capture-frame header, bounds checks, and CRC-16/CCITT-FALSE implementation. |
-| [`shared/src/capture.rs`](../shared/src/capture.rs) | Safe payload-pair decoding and ADC-count-to-millivolt conversion, with host-runnable tests. |
+| [`shared/src/capture.rs`](../shared/src/capture.rs) | Safe payload-pair decoding, ADC-count conversion, and pure PWM frequency/duty error calculations, with host-runnable tests. |
 | [`shared/Cargo.toml`](../shared/Cargo.toml) | Manifest for the `no_std` shared library. |
 | [`host/src/main.rs`](../host/src/main.rs) | Serial capture CLI; sends `S`, verifies the frame CRC, prints a summary, and writes CSV. |
 | [`host/Cargo.toml`](../host/Cargo.toml) | Manifest for the native `capture` command. |

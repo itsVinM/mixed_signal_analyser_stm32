@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ###############################################################################
-# mixed-signal-analyzer — single entry point
+# stm32_daq — single entry point
 #
 #   1. Activates Docker (macOS → OrbStack, Linux → docker directly)
 #   2. Optionally launches Renode simulation
